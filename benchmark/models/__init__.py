@@ -13,6 +13,8 @@ _REGISTRY = {
     "dinov2_vitb14": ("dinov3", "DinoV3"),
     # 현재 파이프라인이 쓰는 모델. 기존 구현을 재사용한다.
     "dreamsim": ("dreamsim", "DreamSim"),
+    # ID-Sim (CVPR 2026). DINOv3 ViT-L/16 + LoRA, cls 모드 1024차원. 448x448 입력.
+    "id_sim_dinov3_vitl16": ("id_sim", "IDSim"),
     # "siglip2": ("siglip2", "SigLip2"),
     # "clip_vitl14": ("clip", "Clip"),
 }

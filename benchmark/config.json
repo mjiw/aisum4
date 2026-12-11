@@ -75,6 +75,19 @@
       "embed_dim": 1792,
       "batch_size": 16,
       "cache_dir": "./model_cache/dreamsim"
+    },
+    "id_sim_dinov3_vitl16": {
+      "hf_id": "chaenayo/id-sim_dinov3_vitl16_cls_patch",
+      "id_sim_type": "dinov3_vitl16_cls_patch",
+      "embed_dim": 1024,
+      "pooling": "cls",
+      "batch_size": 16,
+      "cache_dir": "./model_cache/id_sim",
+      "revision": "c151eae8eb62b525383863b4c2b91e455d5e7673",
+      "backbone_fallback": {
+        "hf_id": "timm/vit_large_patch16_dinov3_qkvb.lvd1689m",
+        "revision": "3653d393df9fd16a9c1bae8a6c5a514f683b70ce"
+      }
     }
   }
 }

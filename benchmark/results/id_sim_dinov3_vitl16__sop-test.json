@@ -1,0 +1,42 @@
+{
+  "model": "id_sim_dinov3_vitl16",
+  "model_metadata": {
+    "hf_id": "chaenayo/id-sim_dinov3_vitl16_cls_patch",
+    "revision": "c151eae8eb62b525383863b4c2b91e455d5e7673",
+    "id_sim_type": "dinov3_vitl16_cls_patch",
+    "pooling": "cls",
+    "img_size": 448,
+    "backbone_source": "timm/vit_large_patch16_dinov3_qkvb.lvd1689m@3653d393df9fd16a9c1bae8a6c5a514f683b70ce (timm->meta 키 변환)"
+  },
+  "embed_dim": 1024,
+  "dataset_name": "sop",
+  "dataset": "nyris/stanford-online-products-v1",
+  "dataset_revision": "24a1b9b8ec6c0b1fc4dd324f24b2d829413a6c69",
+  "dataset_version": null,
+  "config": "test",
+  "n_queries": 60502,
+  "n_gallery": 60502,
+  "noise_pool": false,
+  "exclude_self": true,
+  "fine_mode": "exact",
+  "criteria": [
+    "exact"
+  ],
+  "k_values": [
+    1,
+    10
+  ],
+  "metrics": {
+    "exact_recall@1": 0.7573,
+    "exact_recall@10": 0.8776,
+    "exact_map@1": 0.7573,
+    "exact_map@10": 0.5251
+  },
+  "run": {
+    "timestamp": "2026-12-10T12:55:20",
+    "device": "cuda",
+    "batch_size": 16,
+    "gpu_memory_fraction": 0.35,
+    "limit": null
+  }
+}
