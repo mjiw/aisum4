@@ -1,0 +1,52 @@
+{
+  "model": "id_sim_dinov3_vitl16",
+  "model_metadata": {
+    "hf_id": "chaenayo/id-sim_dinov3_vitl16_cls_patch",
+    "revision": "c151eae8eb62b525383863b4c2b91e455d5e7673",
+    "id_sim_type": "dinov3_vitl16_cls_patch",
+    "pooling": "cls",
+    "img_size": 448,
+    "backbone_source": "timm/vit_large_patch16_dinov3_qkvb.lvd1689m@3653d393df9fd16a9c1bae8a6c5a514f683b70ce (timm->meta 키 변환)"
+  },
+  "device": "cuda",
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "torch": "2.14.0+cu130",
+  "transformers": "5.4.0",
+  "dataset": "lookbench",
+  "config": "real_studio_flat",
+  "split": "query",
+  "load_sec": 6.3,
+  "n_images": 200,
+  "batch_size": 16,
+  "input_shape": [
+    3,
+    448,
+    448
+  ],
+  "repeats": 3,
+  "runs_sec": [
+    5.9643,
+    5.9457,
+    5.9435
+  ],
+  "sec_per_1000": 29.729,
+  "images_per_sec": 33.64,
+  "preprocess_sec_per_1000": 6.808,
+  "gpu_sec_per_1000": 22.861,
+  "latency_ms_b1": 37.66,
+  "peak_vram_mb": 2065.6,
+  "peak_vram_reserved_mb": 2470.0,
+  "model_params": 311676930,
+  "model_size_mb": 1189.2,
+  "vision_tokens_per_image": 784.0,
+  "llm_tokens_per_image": null,
+  "embed_dim": 1024,
+  "embedding_bytes": 4096,
+  "gallery_60k_mb": 234.4,
+  "timestamp": "2026-12-15T13:47:39",
+  "source": {
+    "branch": "test/id-sim-dinov3-vitl16",
+    "commit": "ca89df1169950de62638935c615f8962e1d730d8",
+    "run_branch": "test/id-sim-dinov3-vitl16"
+  }
+}

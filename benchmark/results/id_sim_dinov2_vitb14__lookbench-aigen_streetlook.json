@@ -1,0 +1,48 @@
+{
+  "model": "id_sim_dinov2_vitb14",
+  "model_metadata": {
+    "hf_id": "chaenayo/id-sim_dinov2_vitb14_cls_patch",
+    "revision": "bcd3f388bec7db42e75b165e235196833111c4ae",
+    "id_sim_type": "dinov2_vitb14_cls_patch",
+    "pooling": "cls",
+    "img_size": 448,
+    "backbone_source": "torch.hub facebookresearch/dinov2 (공개 가중치)"
+  },
+  "embed_dim": 768,
+  "dataset_name": "lookbench",
+  "dataset": "srpone/look-bench",
+  "dataset_revision": "151449aa3a906899f29fd3e0a81a21e83a48c569",
+  "dataset_version": "v20251201",
+  "config": "aigen_streetlook",
+  "n_queries": 160,
+  "n_gallery": 58846,
+  "noise_pool": true,
+  "exclude_self": false,
+  "fine_mode": "exact",
+  "criteria": [
+    "coarse",
+    "fine"
+  ],
+  "k_values": [
+    1,
+    10
+  ],
+  "map_k_values": [
+    10
+  ],
+  "metrics": {
+    "coarse_recall@1": 0.5938,
+    "coarse_recall@10": 0.8187,
+    "fine_recall@1": 0.2812,
+    "fine_recall@10": 0.4375,
+    "coarse_map@10": 0.2881,
+    "fine_map@10": 0.1722
+  },
+  "run": {
+    "timestamp": "2026-12-15T13:46:03",
+    "device": "cuda",
+    "batch_size": 16,
+    "gpu_memory_fraction": 0.35,
+    "limit": null
+  }
+}

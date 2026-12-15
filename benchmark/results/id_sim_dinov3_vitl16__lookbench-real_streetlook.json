@@ -1,0 +1,47 @@
+{
+  "model": "id_sim_dinov3_vitl16",
+  "model_metadata": {
+    "hf_id": "chaenayo/id-sim_dinov3_vitl16_cls_patch",
+    "revision": "c151eae8eb62b525383863b4c2b91e455d5e7673",
+    "id_sim_type": "dinov3_vitl16_cls_patch",
+    "pooling": "cls",
+    "img_size": 448,
+    "backbone_source": "timm/vit_large_patch16_dinov3_qkvb.lvd1689m@3653d393df9fd16a9c1bae8a6c5a514f683b70ce (timm->meta 키 변환)"
+  },
+  "embed_dim": 1024,
+  "dataset_name": "lookbench",
+  "dataset": "srpone/look-bench",
+  "dataset_revision": "151449aa3a906899f29fd3e0a81a21e83a48c569",
+  "dataset_version": "v20251201",
+  "config": "real_streetlook",
+  "n_queries": 981,
+  "n_gallery": 61553,
+  "noise_pool": true,
+  "exclude_self": false,
+  "fine_mode": "exact",
+  "criteria": [
+    "coarse",
+    "fine"
+  ],
+  "k_values": [
+    1,
+    10
+  ],
+  "metrics": {
+    "coarse_recall@1": 0.6402,
+    "coarse_recall@10": 0.8359,
+    "fine_recall@1": 0.2436,
+    "fine_recall@10": 0.475,
+    "coarse_map@1": 0.6402,
+    "coarse_map@10": 0.3541,
+    "fine_map@1": 0.2436,
+    "fine_map@10": 0.1996
+  },
+  "run": {
+    "timestamp": "2026-12-15T13:28:37",
+    "device": "cuda",
+    "batch_size": 16,
+    "gpu_memory_fraction": 0.35,
+    "limit": null
+  }
+}

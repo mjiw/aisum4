@@ -1,0 +1,52 @@
+{
+  "model": "id_sim_dinov2_vitb14",
+  "model_metadata": {
+    "hf_id": "chaenayo/id-sim_dinov2_vitb14_cls_patch",
+    "revision": "bcd3f388bec7db42e75b165e235196833111c4ae",
+    "id_sim_type": "dinov2_vitb14_cls_patch",
+    "pooling": "cls",
+    "img_size": 448,
+    "backbone_source": "torch.hub facebookresearch/dinov2 (공개 가중치)"
+  },
+  "device": "cuda",
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "torch": "2.14.0+cu130",
+  "transformers": "5.4.0",
+  "dataset": "lookbench",
+  "config": "real_studio_flat",
+  "split": "query",
+  "load_sec": 4.31,
+  "n_images": 200,
+  "batch_size": 16,
+  "input_shape": [
+    3,
+    448,
+    448
+  ],
+  "repeats": 3,
+  "runs_sec": [
+    3.3309,
+    3.2797,
+    3.3026
+  ],
+  "sec_per_1000": 16.513,
+  "images_per_sec": 60.56,
+  "preprocess_sec_per_1000": 6.823,
+  "gpu_sec_per_1000": 9.493,
+  "latency_ms_b1": 16.17,
+  "peak_vram_mb": 1150.3,
+  "peak_vram_reserved_mb": 1732.0,
+  "model_params": 90621890,
+  "model_size_mb": 345.7,
+  "vision_tokens_per_image": 1024.0,
+  "llm_tokens_per_image": null,
+  "embed_dim": 768,
+  "embedding_bytes": 3072,
+  "gallery_60k_mb": 175.8,
+  "timestamp": "2026-12-15T13:46:35",
+  "source": {
+    "branch": "test/id-sim-dinov3-vitl16",
+    "commit": "ca89df1169950de62638935c615f8962e1d730d8",
+    "run_branch": "feat/benchmark-viewer"
+  }
+}
