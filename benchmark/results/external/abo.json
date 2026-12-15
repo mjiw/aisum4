@@ -1,0 +1,38 @@
+{
+  "_comment": "팀원이 다른 장비에서 잰 ABO 결과를 옮겨 적은 것. 이 저장소의 compute 파이프라인으로 만든 값이 아니라 LookBench 표와 조건이 다르다. 시간은 초 단위로 적고 화면에서 'n시간 n분'으로 되돌린다. approx=true는 원문에 '약'이 붙은 값. accuracy는 0~1 비율이며 r1_type_avg는 원문의 'R@1 유형 평균'. 'R@1 vs DreamSim'은 화면에서 r1 차이로 계산한다.",
+  "dataset": {
+    "name": "ABO (Amazon Berkeley Objects)",
+    "url": "https://amazon-berkeley-objects.s3.amazonaws.com/index.html",
+    "n_images": 120081,
+    "n_products": 26544,
+    "n_types": 546,
+    "n_total": 398212,
+    "sampling": "카테고리가 고르게 섞이도록 상품 단위로 뽑음"
+  },
+  "source": "팀원 측정 · 다른 장비",
+  "timing": [
+    {"key": "unicom_vitl14",            "abo_sec": 2355,  "per_1000_sec": 19.6,  "sop_sec": 452,  "peak_vram_gb": 2.3},
+    {"key": "moda_fashion_crossdomain", "abo_sec": 2367,  "per_1000_sec": 19.7,  "sop_sec": 436,  "peak_vram_gb": 0.9},
+    {"key": "dreamsim",                 "abo_sec": 2784,  "per_1000_sec": 23.2,  "sop_sec": 798,  "peak_vram_gb": 1.2},
+    {"key": "zooclaw_fashionsiglip2",   "abo_sec": 2839,  "per_1000_sec": 23.7,  "sop_sec": 847,  "peak_vram_gb": 0.7},
+    {"key": "pe_core_l14_336",          "abo_sec": 3328,  "per_1000_sec": 27.7,  "sop_sec": 1920, "peak_vram_gb": 1.6},
+    {"key": "mcip_so400m_14_384",       "abo_sec": 5340,  "per_1000_sec": 45.0,  "sop_sec": 3470, "peak_vram_gb": 2.2},
+    {"key": "tipsv2_l14",               "abo_sec": 5460,  "per_1000_sec": 45.6,  "sop_sec": 3960, "peak_vram_gb": 4.2},
+    {"key": "tianmu_mere",              "abo_sec": 5520,  "per_1000_sec": 46.1,  "sop_sec": 3470, "peak_vram_gb": 5.2},
+    {"key": "qwen3_vl_embedding_2b",    "abo_sec": 20700, "per_1000_sec": 172.8, "sop_sec": 1598, "peak_vram_gb": 9.3},
+    {"key": "wemm_embedding_2b",        "abo_sec": 57960, "per_1000_sec": 483.3, "sop_sec": 1633, "peak_vram_gb": 20.7, "approx": true,
+     "note": "원본 해상도를 그대로 쓰는 모델이라 ABO 원본 이미지가 그대로 들어가서 느림"}
+  ],
+  "accuracy": [
+    {"key": "tianmu_mere",              "r1": 0.3810, "r5": 0.6647, "r10": 0.7635, "map10": 0.3152, "r1_type_avg": 0.4269},
+    {"key": "qwen3_vl_embedding_2b",    "r1": 0.3421, "r5": 0.5951, "r10": 0.6925, "map10": 0.2626, "r1_type_avg": 0.3834},
+    {"key": "mcip_so400m_14_384",       "r1": 0.3401, "r5": 0.6021, "r10": 0.7060, "map10": 0.2671, "r1_type_avg": 0.3884},
+    {"key": "moda_fashion_crossdomain", "r1": 0.3143, "r5": 0.5576, "r10": 0.6510, "map10": 0.2309, "r1_type_avg": 0.3458},
+    {"key": "pe_core_l14_336",          "r1": 0.2956, "r5": 0.5489, "r10": 0.6586, "map10": 0.2174, "r1_type_avg": 0.3465},
+    {"key": "wemm_embedding_2b",        "r1": 0.2952, "r5": 0.5327, "r10": 0.6345, "map10": 0.2119, "r1_type_avg": 0.3430},
+    {"key": "zooclaw_fashionsiglip2",   "r1": 0.2950, "r5": 0.5408, "r10": 0.6413, "map10": 0.2137, "r1_type_avg": 0.3443},
+    {"key": "unicom_vitl14",            "r1": 0.2735, "r5": 0.5046, "r10": 0.6003, "map10": 0.1966, "r1_type_avg": 0.3187},
+    {"key": "tipsv2_l14",               "r1": 0.2407, "r5": 0.4619, "r10": 0.5581, "map10": 0.1618, "r1_type_avg": 0.2843},
+    {"key": "dreamsim",                 "r1": 0.2373, "r5": 0.4396, "r10": 0.5267, "map10": 0.1467, "r1_type_avg": 0.2733}
+  ]
+}

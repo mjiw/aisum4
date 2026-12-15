@@ -74,6 +74,11 @@ LookBench 테스트 이미지로 **실제 검색 결과**를 보고 DreamSim(현
   실행 환경, 속도 측정 방법)과 모델별 실제 실행값(입력 해상도, 평가·속도 배치,
   임베딩 차원, 풀링, 가중치 revision, 브랜치@커밋, 비고). 결과 JSON에 기록된 값을
   그대로 보여줍니다.
+- **ABO 데이터셋**: 팀원이 다른 장비에서 ABO(Amazon Berkeley Objects) 12만 장으로 잰
+  검색 정확도(R@1·R@5·R@10·mAP@10·R@1 유형 평균, DreamSim 대비 %p)와 처리 시간·VRAM
+  순위, 평가셋 설명. 이 파이프라인으로 만든 값이 아니라
+  `results/external/abo.json`에 옮겨 적은 것을 보여줍니다(조건이 달라 다른 탭 숫자와
+  직접 비교하지 않습니다). `results/external/`에 파일이 없으면 탭이 사라집니다.
 
 비교 대상은 `benchmark/compute/lineup.json`에 있습니다(모델 키·이름·브랜치·링크,
 순서 = 화면 순서). 모델마다 실행 인자가 달라야 하면 `run_args`(예: VRAM이 모자란
@@ -95,7 +100,8 @@ python -m benchmark.viewer.deploy                   # 3) GitHub Pages로 올리�
 합니다(브랜치마다 metrics.py 버전이 달라 그대로 모으면 잣대가 섞입니다). 그래서
 사이트 숫자는 각 브랜치가 남긴 JSON과 소수점 아래가 조금 다를 수 있습니다.
 TIPSv2처럼 `benchmark/` 틀을 쓰지 않는 브랜치는 어댑터(`compute/adapters.py`)가
-모델 코드만 가져와 같은 틀에 얹습니다.
+모델 코드만 가져와 같은 틀에 얹습니다. 전용 브랜치가 없는 ID-Sim DINOv2 ViT-B/14도
+어댑터로, ID-Sim DINOv3 브랜치의 래퍼를 그대로 쓰고 백본 설정만 바꿔 돌립니다.
 
 ### GPU 바꾸기
 
@@ -131,13 +137,16 @@ AISUM_GPU=lab python -m benchmark.compute run       # 환경변수로 골라도 
 
 ### 실행 환경
 
-10개 모델을 한 환경에서 돌리려면 transformers 5.x가 필요합니다(WeMM은 5.2 이상).
+모든 모델을 한 환경에서 돌리려면 transformers 5.x가 필요합니다(WeMM은 5.2 이상).
 팀 기준 환경(`transformers 5.4.0`)에 맞춘 venv를 따로 두는 걸 권합니다.
 
 ```bash
 python -m venv ~/venvs/aisum4-bench
 pip install torch==2.14.0 torchvision==0.29.0 --index-url https://download.pytorch.org/whl/cu130
 pip install transformers==5.4.0 datasets==5.0.1 "huggingface_hub>=1.5,<2" dreamsim==0.2.1     open_clip_torch==3.3.0 timm==1.0.29 peft accelerate qwen-vl-utils sentencepiece scipy
+# ID-Sim 두 모델: 패키지가 torch<2.12를 요구해 --no-deps로 설치하고 의존성은 따로 넣는다
+pip install --no-deps "git+https://github.com/JuliaChae/id_sim.git@1985c3ed1baeba92aad979b6bb7da2c8105ea68b"
+pip install geomloss torchmetrics termcolor "peft>=0.16"
 ```
 
 ### 사이트 굽기 · 배포
@@ -190,7 +199,8 @@ VIEWER_PASSWORD='긴-비밀번호' streamlit run benchmark/viewer/app.py
 | `compute/backends.py` | 워커를 어디서 돌릴지 — local / ssh |
 | `compute/worker.py` | GPU 머신에서 브랜치 모델 실행 → 결과물·속도 측정 |
 | `compute/artifacts.py` | 임베딩 캐시 → 쿼리별 top-10·정답·AP 압축 (`results/retrieval/`) |
-| `compute/adapters.py` | `benchmark/` 틀이 아닌 브랜치 모델(TIPSv2)을 같은 틀에 얹기 |
+| `compute/adapters.py` | `benchmark/` 틀이 아닌 브랜치 모델(TIPSv2)·브랜치 없는 변형(ID-Sim DINOv2)을 같은 틀에 얹기 |
+| `results/external/` | 다른 장비·조건에서 잰 외부 결과 (ABO). 사이트 별도 탭으로만 보여줌 |
 | `compute/worktree.py` | 브랜치를 임시 워크트리로 펼치기 (체크아웃 불필요) |
 | `viewer/export_static.py` | 결과물 + 테스트 이미지 → 정적 사이트 `site/` |
 | `viewer/web/` | 사이트 화면 (HTML/CSS/JS, 서버 없음) |

@@ -158,6 +158,12 @@ select { border: 1px solid var(--line-2); background: var(--bg); border-radius: 
 .mini .l { text-align: left; padding-left: 0; }
 .muted { color: var(--muted); font-size: 12px; }
 .mono { font-family: var(--mono); font-size: 12px; }
+
+/* ------------------------------------------------------------- ABO (팀원 측정) */
+.foot-notes { padding: 0 16px; color: var(--muted); font-size: 12px; }
+.foot-notes p { margin: 10px 0 12px; }
+.foot-notes:empty { display: none; }
+.tbl sup, .foot-notes sup { color: var(--muted); font-size: 10px; margin-left: 1px; }
 .tbl.settings { white-space: normal; font-size: 13px; }
 .tbl.settings th, .tbl.settings td { text-align: left; vertical-align: top; }
 .tbl.settings td { min-width: 96px; }
@@ -258,6 +264,9 @@ select { border: 1px solid var(--line-2); background: var(--bg); border-radius: 
   .toolbar.sticky { position: static; }
   .qcard { max-width: 200px; padding: 10px; }
   .tab { padding: 6px 10px; }
+  /* 탭이 4개라 좁은 화면에선 제목 아래로 내리고 가로로 밀어 본다 */
+  .top-in { height: auto; flex-wrap: wrap; gap: 8px; padding-top: 10px; padding-bottom: 10px; }
+  .tabs { max-width: 100%; overflow-x: auto; }
   .grid10 { grid-template-columns: repeat(10, 92px); }
   .field { max-width: 100%; }
   .seg { max-width: 100%; overflow-x: auto; }

@@ -132,6 +132,22 @@ def load_perf(key: str) -> dict:
     return {k: perf.get(k) for k in keep if k in perf}
 
 
+def load_external(lineup: dict) -> dict:
+    """팀원이 다른 장비에서 잰 결과(results/external/*.json). 파이프라인 결과와 섞지 않는다."""
+    keys = {m["key"] for m in lineup["models"]}
+    out = {}
+    for path in sorted((results_dir() / "external").glob("*.json")):
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+        data.pop("_comment", None)
+        rows = (data.get("timing") or []) + (data.get("accuracy") or [])
+        unknown = sorted({r["key"] for r in rows} - keys)
+        if unknown:
+            raise SystemExit(f"{path.name}: lineup에 없는 모델 키 {unknown}")
+        out[path.stem] = data
+    return out
+
+
 def _result_json(key: str, subset: str) -> dict:
     path = results_dir() / f"{key}__lookbench-{subset}.json"
     if not path.exists():
@@ -156,7 +172,7 @@ def _input_desc(meta: dict, perf: dict) -> str:
     shape = perf.get("input_shape")
     if shape and len(shape) == 3:
         return f"{shape[1]}×{shape[2]}"
-    size = meta.get("image_size")
+    size = meta.get("image_size") or meta.get("img_size")
     if isinstance(size, int):
         return f"{size}×{size}"
     if isinstance(size, dict) and "height" in size:
@@ -171,7 +187,7 @@ def _input_desc(meta: dict, perf: dict) -> str:
 
 
 # 표에 따로 보여주는 항목. 나머지는 '상세'로 접어 둔다.
-_SHOWN = {"hf_id", "model_id", "revision", "pooling", "image_size", "max_pixels",
+_SHOWN = {"hf_id", "model_id", "revision", "pooling", "image_size", "img_size", "max_pixels",
           "min_pixels", "dreamsim_type", "full_dim", "mrl_dim"}
 
 
@@ -413,6 +429,7 @@ def main():
         "models": models,
         "summary": build_summary(lineup, results),
         "subsets": subsets,
+        "external": load_external(lineup),
     }
 
     # JSON이 아니라 JS로 싣는다. fetch()는 file://에서 막혀, 폴더째 받아 index.html을

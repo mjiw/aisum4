@@ -20,7 +20,7 @@ def test_lineup_has_baseline_first_and_unique_keys():
     lineup = load_lineup()
     keys = [m["key"] for m in lineup["models"]]
     assert keys[0] == lineup["baseline"] == "dreamsim"
-    assert len(keys) == len(set(keys)) == 10
+    assert len(keys) == len(set(keys)) == 12
     for spec in lineup["models"]:
         assert spec["branch"] and spec["label"]
         if spec.get("adapter"):
@@ -146,6 +146,57 @@ def test_register_and_config_patch(tmp_path):
     assert cfg["models"]["tipsv2_l14"] == {"revision": "r"}
 
 
+_IDSIM_SRC = (
+    "class IDSim:\n"
+    "    def __init__(self):\n"
+    "        backbone = sim_cfg[\"model_type\"]\n"
+    + adapters._IDSIM_BACKBONE_OLD
+    + "        self._model = 1\n"
+)
+_IDSIM_CFG = {"models": {"id_sim_dinov3_vitl16": {
+    "hf_id": "a/v3", "id_sim_type": "dinov3_vitl16_cls_patch", "embed_dim": 1024,
+    "pooling": "cls", "batch_size": 16, "cache_dir": "./model_cache/id_sim", "revision": "r3",
+    "backbone_fallback": {"hf_id": "timm/x"}}}}
+
+
+def _fake_show(source, cfg):
+    def show(branch, path):
+        return {"benchmark/models/id_sim.py": source,
+                "benchmark/config.json": json.dumps(cfg)}.get(path)
+    return show
+
+
+def test_id_sim_adapter_swaps_backbone_config(tmp_path, monkeypatch):
+    monkeypatch.setattr(adapters.wt, "show", _fake_show(_IDSIM_SRC, _IDSIM_CFG))
+    models = tmp_path / "benchmark" / "models"
+    models.mkdir(parents=True)
+    (models / "__init__.py").write_text('_REGISTRY = {\n}\n', encoding="utf-8")
+    (tmp_path / "benchmark" / "config.json").write_text('{"models": {}}', encoding="utf-8")
+
+    spec = {"key": "id_sim_dinov2_vitb14", "branch": "b", "adapter": "id_sim",
+            "adapter_config": {"hf_id": "a/v2", "id_sim_type": "dinov2_vitb14_cls_patch",
+                               "embed_dim": 768, "revision": "r2"}}
+    adapters.overlay_for(spec)(tmp_path)
+
+    code = (models / "id_sim.py").read_text(encoding="utf-8")
+    assert 'if backbone.startswith("dinov2"):' in code
+    assert "self._ensure_backbone(" in code            # DINOv3 경로는 그대로 남는다
+    compile(code, "id_sim.py", "exec")
+    cfg = json.loads((tmp_path / "benchmark" / "config.json").read_text(encoding="utf-8"))
+    entry = cfg["models"]["id_sim_dinov2_vitb14"]
+    assert entry["hf_id"] == "a/v2" and entry["embed_dim"] == 768 and entry["revision"] == "r2"
+    assert entry["pooling"] == "cls" and entry["batch_size"] == 16   # 나머지는 브랜치 설정 그대로
+    assert "backbone_fallback" not in entry                           # DINOv3 전용 설정은 뺀다
+
+
+def test_id_sim_adapter_refuses_changed_wrapper(monkeypatch):
+    monkeypatch.setattr(adapters.wt, "show", _fake_show("class IDSim: pass\n", _IDSIM_CFG))
+    spec = {"key": "k", "branch": "b", "adapter": "id_sim",
+            "adapter_config": {"revision": "r2", "embed_dim": 768}}
+    with pytest.raises(RuntimeError, match="바뀌었습니다"):
+        adapters.overlay_for(spec)
+
+
 # ------------------------------------------------------------------ 사이트 집계
 
 def _art(hits_c, ap_c, rows=None):
@@ -196,6 +247,38 @@ def test_pick_queries_mixed_is_unique_and_sized():
     assert ex.pick_queries(found, "base", 100, "mixed", rng) == list(range(n))
 
 
+def test_external_results_are_loaded_and_keys_checked(tmp_path, monkeypatch):
+    from benchmark.viewer import export_static as ex
+
+    monkeypatch.setattr(ex, "results_dir", lambda: tmp_path)
+    lineup = {"models": [{"key": "dreamsim"}, {"key": "m"}]}
+    assert ex.load_external(lineup) == {}                     # 폴더가 없으면 빈 값
+
+    ext = tmp_path / "external"
+    ext.mkdir()
+    (ext / "abo.json").write_text(json.dumps(
+        {"_comment": "x", "timing": [{"key": "m", "abo_sec": 1}]}), encoding="utf-8")
+    assert ex.load_external(lineup) == {"abo": {"timing": [{"key": "m", "abo_sec": 1}]}}
+
+    (ext / "abo.json").write_text(json.dumps({"timing": [{"key": "typo"}]}), encoding="utf-8")
+    with pytest.raises(SystemExit, match="typo"):
+        ex.load_external(lineup)
+
+
+def test_repo_abo_file_matches_lineup():
+    """저장소의 ABO 파일: lineup 키와 맞고, 1000장당 시간이 전체 시간과 어긋나지 않는다."""
+    from benchmark.viewer import export_static as ex
+
+    abo = ex.load_external(load_lineup())["abo"]
+    n = abo["dataset"]["n_images"]
+    for row in abo["timing"]:
+        # 원문이 'n시간 n분'이면 초가 잘려 있으므로 최대 59초까지 어긋날 수 있다
+        slack = (60 if row["abo_sec"] >= 3600 else 1) / n * 1000 + 0.05
+        if row.get("approx"):                         # '약 16시간 06분' 같은 어림값
+            slack = max(slack, row["per_1000_sec"] * 0.005)
+        assert abs(row["abo_sec"] / n * 1000 - row["per_1000_sec"]) <= slack, row["key"]
+
+
 # ------------------------------------------------------------------ 토큰 세기
 
 def test_count_tokens_conv_patches_and_llm_length():
@@ -217,6 +300,26 @@ def test_count_tokens_conv_patches_and_llm_length():
 
     counts = profile_perf.count_tokens(Fake(), list(range(6)), batch_size=4)
     assert counts == {"vision_tokens_per_image": 4.0, "llm_tokens_per_image": None}
+
+    class LoraProj(nn.Module):                                          # PEFT LoRA 꼴 (ID-Sim)
+        def __init__(self):
+            super().__init__()
+            self.base_layer = nn.Conv2d(3, 8, kernel_size=16, stride=16)
+            self.lora_A = nn.ModuleDict({"default": nn.Conv2d(3, 2, kernel_size=16, stride=16)})
+
+        def forward(self, x):
+            return self.base_layer(x) + 0 * self.lora_A["default"](x).sum()
+
+    class FakeLora(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.proj = LoraProj()
+
+        def embed(self, images):
+            self.proj(torch.zeros(len(images), 3, 32, 32))
+
+    counts = profile_perf.count_tokens(FakeLora(), list(range(6)), batch_size=4)
+    assert counts["vision_tokens_per_image"] == 4.0                     # lora_A는 세지 않는다
 
     class LM(nn.Module):
         def forward(self, x, attention_mask=None):

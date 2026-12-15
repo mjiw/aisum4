@@ -20,6 +20,7 @@
       <button class="tab" role="tab" data-view="compare">검색 결과</button>
       <button class="tab" role="tab" data-view="summary">성능 순위</button>
       <button class="tab" role="tab" data-view="settings">실험 설정</button>
+      <button class="tab" role="tab" data-view="abo">ABO 데이터셋</button>
     </nav>
   </div>
 </header>
@@ -145,6 +146,34 @@
         <p class="hint">평가 결과 파일에 기록된 실제 실행값입니다 · 모델마다 다른 값만 이 표에 있습니다</p>
       </div>
       <div class="scroll"><table class="tbl settings" id="set-table"></table></div>
+    </div>
+  </section>
+
+  <!-- ================================================= ABO 데이터셋 (팀원 측정) -->
+  <section id="view-abo" class="view" hidden>
+    <div class="card first">
+      <div class="card-head">
+        <h2>ABO 평가셋</h2>
+        <p class="hint" id="abo-src"></p>
+      </div>
+      <div class="cond" id="abo-info"></div>
+    </div>
+
+    <div class="card" id="abo-acc-card">
+      <div class="card-head">
+        <h2>검색 정확도 순위</h2>
+        <p class="hint" id="abo-acc-hint"></p>
+      </div>
+      <div class="scroll"><table class="tbl" id="abo-acc-table"></table></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>처리 시간 순위</h2>
+        <p class="hint" id="abo-hint"></p>
+      </div>
+      <div class="scroll"><table class="tbl" id="abo-table"></table></div>
+      <div class="foot-notes" id="abo-notes"></div>
     </div>
   </section>
 

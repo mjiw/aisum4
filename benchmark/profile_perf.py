@@ -205,6 +205,10 @@ def count_tokens(model, images, batch_size) -> dict:
     llm_hooked = False
     for root in _torch_roots(model):
         for name, mod in root.named_modules():
+            # PEFT LoRA가 패치 임베딩에 붙으면 lora_A도 같은 꼴의 Conv라 두 번 세게 된다(ID-Sim).
+            # 토큰을 만드는 건 원래 층(base_layer)뿐이므로 LoRA 내부 층은 건너뛴다.
+            if ".lora_" in name:
+                continue
             if (isinstance(mod, (nn.Conv2d, nn.Conv3d)) and mod.in_channels == 3
                     and mod.kernel_size == mod.stride and mod.kernel_size[-1] > 1):
                 handles.append(mod.register_forward_hook(on_conv))

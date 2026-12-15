@@ -97,6 +97,35 @@
       "label": "MCIP ViT-SO400M-14-384",
       "branch": "test/mcip",
       "links": {"hf": "https://huggingface.co/Visual-Computing-Group/MCIP-ViT-SO400M-14-SigLIP-384"}
+    },
+    {
+      "key": "id_sim_dinov3_vitl16",
+      "label": "ID-Sim DINOv3 ViT-L/16",
+      "branch": "test/id-sim-dinov3-vitl16",
+      "note": "CVPR 2026 (MIT CSAIL·Adobe). 공식 기본 채점인 cls 모드 임베딩을 씀 (patch/Sinkhorn 거리는 쌍마다 계산해야 해 벡터 검색에 못 넣음). DINOv3 베이스는 Meta 승인제라 timm이 공개한 같은 가중치를 원본 키로 변환해 씀",
+      "links": {
+        "paper": "https://arxiv.org/abs/2604.05039",
+        "code": "https://github.com/JuliaChae/id_sim",
+        "hf": "https://huggingface.co/chaenayo/id-sim_dinov3_vitl16_cls_patch"
+      }
+    },
+    {
+      "key": "id_sim_dinov2_vitb14",
+      "label": "ID-Sim DINOv2 ViT-B/14",
+      "branch": "test/id-sim-dinov3-vitl16",
+      "adapter": "id_sim",
+      "adapter_config": {
+        "hf_id": "chaenayo/id-sim_dinov2_vitb14_cls_patch",
+        "id_sim_type": "dinov2_vitb14_cls_patch",
+        "embed_dim": 768,
+        "revision": "bcd3f388bec7db42e75b165e235196833111c4ae"
+      },
+      "note": "전용 브랜치가 없어 ID-Sim DINOv3 브랜치의 래퍼를 그대로 쓰고 백본 설정만 DINOv2 ViT-B/14로 바꿔 돌림. 베이스는 torch.hub의 공개 DINOv2 가중치. cls 모드",
+      "links": {
+        "paper": "https://arxiv.org/abs/2604.05039",
+        "code": "https://github.com/JuliaChae/id_sim",
+        "hf": "https://huggingface.co/chaenayo/id-sim_dinov2_vitb14_cls_patch"
+      }
     }
   ]
 }

@@ -21,9 +21,11 @@ const S = {
   qi: 0,
   picked: null,          // Set — 기준 모델 아래에 보여줄 모델
   // 표는 처음부터 순위대로: 정확도는 R@1 높은 순, 속도는 1000장 처리 빠른 순
-  sort: { acc: { col: "r1", dir: "desc" }, perf: { col: "t1000", dir: "asc" } },
+  sort: { acc: { col: "r1", dir: "desc" }, perf: { col: "t1000", dir: "asc" },
+          abo: { col: "abo", dir: "asc" }, aboacc: { col: "r1", dir: "desc" } },
 };
-const VIEWS = ["compare", "summary", "settings"];
+const ABO = D && D.external ? D.external.abo : null;   // 팀원이 다른 장비에서 잰 값
+const VIEWS = ["compare", "summary", "settings", ...(ABO ? ["abo"] : [])];
 
 /* ---------------------------------------------------------------- 포맷 */
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
@@ -57,7 +59,7 @@ function readHash() {
 
 function writeHash() {
   const p = new URLSearchParams();
-  if (S.view !== "settings") p.set("crit", S.crit);
+  if (S.view === "summary" || S.view === "compare") p.set("crit", S.crit);
   if (S.view === "summary") p.set("scope", S.scope);
   else if (S.view === "compare") {
     p.set("subset", S.subset);
@@ -101,6 +103,7 @@ function setView(view) {
 function render() {
   if (S.view === "summary") renderSummary();
   else if (S.view === "settings") renderSettings();
+  else if (S.view === "abo") renderAbo();
   else renderCompare();
   writeHash();
 }
@@ -155,7 +158,7 @@ function headRow(table, cols) {
   }).join("")}</tr></thead>`;
 }
 
-function bindSort(el, table, cols) {
+function bindSort(el, table, cols, rerender = renderSummary) {
   el.querySelector("thead").onclick = (e) => {
     const th = e.target.closest("th[data-col]");
     if (!th) return;
@@ -165,7 +168,7 @@ function bindSort(el, table, cols) {
     S.sort[table] = st && st.col === col.id
       ? { col: col.id, dir: st.dir === "asc" ? "desc" : "asc" }
       : { col: col.id, dir: first };
-    renderSummary();
+    rerender();
   };
 }
 
@@ -415,6 +418,98 @@ function renderSettings() {
   $("set-table").innerHTML = head + `<tbody>${body}</tbody>`;
 }
 
+/* ---------------------------------------------------------------- ABO (팀원 측정) */
+// 초 -> "39분 15초" / "1시간 29분" (팀원 표와 같은 표기)
+function dur(sec, approx) {
+  if (!isNum(sec)) return "—";
+  const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = Math.round(sec % 60);
+  const pad = (x) => String(x).padStart(2, "0");
+  return (approx ? "약 " : "") + (h ? `${h}시간 ${pad(m)}분` : `${m}분 ${pad(s)}초`);
+}
+
+function renderAbo() {
+  const ds = ABO.dataset || {};
+  $("abo-src").textContent = `${ABO.source || "외부 측정"} · 다른 탭의 표와 측정 조건이 다릅니다`;
+  const items = [
+    ["데이터셋", ds.url ? `<a href="${esc(ds.url)}" target="_blank" rel="noopener">${esc(ds.name)}</a>` : esc(ds.name)],
+    ["평가셋", `사진 <b>${n0(ds.n_images)}</b>장 · 상품 <b>${n0(ds.n_products)}</b>개 · 유형 <b>${n0(ds.n_types)}</b>개`],
+    ["추출", `전체 ${n0(ds.n_total)}장 중 ${esc(ds.sampling || "")}`],
+    ["측정", "팀원이 다른 장비에서 잰 값입니다. LookBench 결과(성능 순위 탭)와 데이터·조건이 달라 숫자를 직접 비교하지 마세요."],
+  ];
+  $("abo-info").innerHTML = `<dl class="kv">${items.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>`;
+
+  renderAboAccuracy();
+  renderAboTiming();
+}
+
+function renderAboAccuracy() {
+  const card = $("abo-acc-card");
+  card.hidden = !(ABO.accuracy && ABO.accuracy.length);
+  if (card.hidden) return;
+  const byKey = Object.fromEntries(ABO.accuracy.map((a) => [a.key, a]));
+  const cols = [
+    { id: "r1", name: "R@1", get: (r) => r.a && r.a.r1 },
+    { id: "r5", name: "R@5", get: (r) => r.a && r.a.r5 },
+    { id: "r10", name: "R@10", get: (r) => r.a && r.a.r10 },
+    { id: "map", name: "mAP@10", get: (r) => r.a && r.a.map10 },
+    { id: "r1t", name: "R@1 유형 평균", tip: "상품 유형(546개)마다 R@1을 구해 평균 낸 값. 누르면 정렬",
+      get: (r) => r.a && r.a.r1_type_avg },
+  ];
+  const rows = D.models.map((m) => ({ m, a: byKey[m.key] || null }));
+  const base = rows.find((r) => r.m.baseline);
+  const max = Object.fromEntries(cols.map((c) => [c.id, Math.max(...rows.map((r) => c.get(r)).filter(isNum))]));
+
+  const body = sortRows(rows, "aboacc", cols).map((r) => {
+    if (!r.a) {
+      return `<tr class="is-missing">${rankCell(r)}<td class="l">${modelCell(r.m, false)}</td><td colspan="${cols.length}">ABO 측정 전</td></tr>`;
+    }
+    const cells = cols.map((c) => {
+      const v = c.get(r);
+      const w = isNum(v) && max[c.id] > 0 ? (v / max[c.id]) * 100 : 0;
+      const d = r.m.baseline ? "" : deltaPP(v, base && base.a && c.get(base));
+      return `<td><span class="num${v === max[c.id] ? " best" : ""}"><span><b>${pct(v)}</b>${d}</span>
+        <span class="bar"><i style="width:${w.toFixed(1)}%"></i></span></span></td>`;
+    }).join("");
+    return `<tr class="${r.m.baseline ? "is-base" : ""}">${rankCell(r)}<td class="l">${modelCell(r.m, false)}</td>${cells}</tr>`;
+  }).join("");
+  const el = $("abo-acc-table");
+  el.innerHTML = headRow("aboacc", cols) + `<tbody>${body}</tbody>`;
+  bindSort(el, "aboacc", cols, renderAbo);
+  $("abo-acc-hint").textContent = "단위 % · ▲▼는 DreamSim 대비 %p · 열 이름을 누르면 그 지표로 순위가 바뀝니다";
+}
+
+function renderAboTiming() {
+  const byKey = Object.fromEntries((ABO.timing || []).map((t) => [t.key, t]));
+  const b = byKey[BASE] || {};
+  const ratio = (v, bv) => (isNum(v) && isNum(bv)
+    ? `<em class="d${v < bv ? " up" : ""}">×${(v / bv).toFixed(2)}</em>` : "");
+  const cols = [
+    { id: "abo", name: "ABO 12만 장", lowerBetter: true, get: (r) => r.t && r.t.abo_sec,
+      fmt: (v, r) => `<b>${dur(v, r.t.approx)}</b>${r.t.note ? "<sup>*</sup>" : ""}` },
+    { id: "t1000", name: "1,000장당 (초)", lowerBetter: true, get: (r) => r.t && r.t.per_1000_sec,
+      fmt: (v, r) => `<b>${fixed(v, 1)}</b>` + (r.m.baseline ? "" : ratio(v, b.per_1000_sec)) },
+    { id: "sop", name: "SOP 12만 장 (참고)", lowerBetter: true, get: (r) => r.t && r.t.sop_sec,
+      fmt: (v) => dur(v) },
+    { id: "vram", name: "최대 VRAM", lowerBetter: true, get: (r) => r.t && r.t.peak_vram_gb,
+      fmt: (v) => (isNum(v) ? `${v.toFixed(1)} GB` : "—") },
+  ];
+  const rows = D.models.map((m) => ({ m, t: byKey[m.key] || null }));
+  const body = sortRows(rows, "abo", cols).map((r) => {
+    if (!r.t) {
+      return `<tr class="is-missing">${rankCell(r)}<td class="l">${modelCell(r.m, false)}</td><td colspan="${cols.length}">ABO 측정 전</td></tr>`;
+    }
+    const cells = cols.map((c) => `<td>${c.fmt(c.get(r), r)}</td>`).join("");
+    return `<tr class="${r.m.baseline ? "is-base" : ""}">${rankCell(r)}<td class="l">${modelCell(r.m, false)}</td>${cells}</tr>`;
+  }).join("");
+  const el = $("abo-table");
+  el.innerHTML = headRow("abo", cols) + `<tbody>${body}</tbody>`;
+  bindSort(el, "abo", cols, renderAbo);
+
+  $("abo-hint").textContent = "처리 시간이 짧은 순 · 열 이름을 누르면 그 지표로 순위가 바뀝니다 · ×는 DreamSim 대비 (1보다 작으면 더 빠름)";
+  $("abo-notes").innerHTML = (ABO.timing || []).filter((t) => t.note)
+    .map((t) => `<p><sup>*</sup> ${esc(label(t.key))}: ${esc(t.note)}</p>`).join("");
+}
+
 /* ---------------------------------------------------------------- 검색 결과 */
 function subsetData() { return D.subsets[S.subset]; }
 
@@ -559,7 +654,10 @@ function boot() {
     ` · 정확도는 서브셋 전체 쿼리, 검색 결과 화면은 서브셋당 ${D.meta.queries_per_subset}개 쿼리(절반은 모델 간 결과가 갈리는 쿼리, 절반은 무작위)` +
     ` · 모든 모델은 같은 정답 판정 코드로 계산했습니다.`;
 
-  document.querySelectorAll(".tab").forEach((t) => { t.onclick = () => setView(t.dataset.view); });
+  document.querySelectorAll(".tab").forEach((t) => {
+    t.hidden = !VIEWS.includes(t.dataset.view);       // 외부 데이터가 없으면 그 탭은 숨긴다
+    t.onclick = () => setView(t.dataset.view);
+  });
   $("prev").onclick = () => step(-1);
   $("next").onclick = () => step(1);
   $("rand").onclick = () => { S.qi = Math.floor(Math.random() * subsetData().queries.length); render(); };
