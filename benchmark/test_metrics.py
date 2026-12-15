@@ -7,7 +7,7 @@
 import numpy as np
 import pytest
 
-from benchmark.metrics import evaluate
+from benchmark.metrics import average_precision, evaluate
 from benchmark.relevance import RelevanceIndex
 
 GALLERY = [
@@ -114,3 +114,69 @@ def test_averages_over_queries(index):
     got = evaluate([QUERY, q2], np.array([[0, 1], [0, 1]]), index, [1],
                    ["exact"], progress=False)
     assert got["exact_recall@1"] == 0.5
+
+
+# --- mAP@K 집계 (LookBench 공식 구현 metrics/map.py와 동일한 정의) ---
+
+def test_count_relevant(index):
+    assert index.count_relevant(QUERY) == {"exact": 1, "coarse": 4, "fine": 2}
+
+
+def test_map_not_computed_by_default(index):
+    got = evaluate([QUERY], np.array([[0, 1]]), index, [1], ["fine"], progress=False)
+    assert set(got) == {"fine_recall@1"}
+
+
+def test_average_precision_formula():
+    # 정답 순위 2, 4 → P@2 = 1/2, P@4 = 2/4 → 합 1.0 / min(총 정답 2, K=5) = 0.5
+    assert average_precision([False, True, False, True, False], 2) == pytest.approx(0.5)
+    # 분모는 min(총 정답 수, K): 총 정답 4개 > K=2면 K로 나눈다
+    assert average_precision([True, True], 4) == pytest.approx(1.0)
+    # 총 정답 수가 K보다 적으면 총 정답 수로 나눈다: (1/4 + 2/5) / 2
+    assert average_precision([False, False, False, True, True], 2) == pytest.approx(0.325)
+    assert average_precision([False, False], 3) == 0.0
+    assert average_precision([True], 0) == 0.0          # 갤러리에 정답이 없음
+
+
+def test_map_perfect_ranking(index):
+    got = evaluate([QUERY], np.array([[0, 1, 2, 3, 4]]), index, [1],
+                   ["coarse", "fine"], progress=False, map_k_values=[10])
+    assert got["fine_map@10"] == 1.0
+    assert got["coarse_map@10"] == 1.0
+
+
+def test_map_partial_ranking(index):
+    # fine 정답(A, B)이 2위, 4위 → 0.5. coarse 정답(A~D)이 2~5위 → (1/2+2/3+3/4+4/5)/4
+    got = evaluate([QUERY], np.array([[4, 0, 3, 1, 2]]), index, [1],
+                   ["coarse", "fine"], progress=False, map_k_values=[5])
+    assert got["fine_map@5"] == pytest.approx(0.5)
+    assert got["coarse_map@5"] == pytest.approx(round((1/2 + 2/3 + 3/4 + 4/5) / 4, 4))
+
+
+def test_count_relevant_exclude_self(index):
+    """leave-one-out(SOP)에서는 자기 자신을 뺀다. 0 아래로는 내려가지 않는다."""
+    assert index.count_relevant(QUERY, exclude_self=True) == {"exact": 0, "coarse": 3, "fine": 1}
+
+
+def test_map_leave_one_out():
+    """SOP 프로토콜: 쿼리=갤러리. 같은 상품 사진이 자기 포함 3장이면 정답 수는 2."""
+    g = [{"item_id": "P", "category": "c", "attrs": []},
+         {"item_id": "P", "category": "c", "attrs": []},
+         {"item_id": "P", "category": "c", "attrs": []},
+         {"item_id": "Q", "category": "c", "attrs": []}]
+    idx = RelevanceIndex(g)
+    # 0번 쿼리, 자기 자신은 이미 빠진 랭킹 [3, 1, 2] → 정답 순위 2, 3 → (1/2 + 2/3) / min(2, 3)
+    got = evaluate([g[0]], np.array([[3, 1, 2]]), idx, [1], ["exact"], progress=False,
+                   map_k_values=[3], exclude_self=True)
+    assert got["exact_map@3"] == pytest.approx(round((1/2 + 2/3) / 2, 4))
+    # 자기 자신을 빼지 않으면 분모가 3이 되어 값이 작아진다
+    got = evaluate([g[0]], np.array([[3, 1, 2]]), idx, [1], ["exact"], progress=False,
+                   map_k_values=[3], exclude_self=False)
+    assert got["exact_map@3"] == pytest.approx(round((1/2 + 2/3) / 3, 4))
+
+
+def test_map_no_relevant_in_gallery(index):
+    got = evaluate([{"item_id": "Z", "category": "hat", "attrs": ["floral"]}],
+                   np.array([[0, 1, 2]]), index, [1], ["coarse"], progress=False,
+                   map_k_values=[3])
+    assert got["coarse_map@3"] == 0.0

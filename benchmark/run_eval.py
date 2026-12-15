@@ -148,12 +148,21 @@ def _run(args):
         torch.cuda.empty_cache()
 
     k_values = ds_cfg["k_values"]
+    map_k_values = ds_cfg.get("map_k_values", [])
+    # topk보다 큰 K는 조용히 잘려 지표가 낮게 나오므로 미리 막는다
+    if max(k_values + map_k_values) > ds_cfg["topk"]:
+        raise ValueError(f"topk({ds_cfg['topk']})가 K({k_values + map_k_values})보다 작습니다")
     top_idx, _ = search(query_vecs, gallery_vecs, ds_cfg["topk"],
                         exclude_self=exclude_self)
 
     criteria = ds_cfg["criteria"]
     rel_index = RelevanceIndex(gallery_metas, fine_mode=ds_cfg["fine_mode"])
-    scores = evaluate(query_metas, top_idx, rel_index, k_values, criteria)
+    # leave-one-out에서 mAP 분모의 정답 수에 자기 자신을 넣을지. LookBench 공식 코드를
+    # SOP에 그대로 쓰면 포함되며 팀 시트의 기존 값이 그 방식이라 호환을 위해 config로 둔다.
+    map_self_in_denominator = bool(ds_cfg.get("map_self_in_denominator", False))
+    scores = evaluate(query_metas, top_idx, rel_index, k_values, criteria,
+                      map_k_values=map_k_values,
+                      exclude_self=exclude_self and not map_self_in_denominator)
 
     result = {
         "model": args.model,
@@ -171,6 +180,8 @@ def _run(args):
         "fine_mode": ds_cfg["fine_mode"],
         "criteria": criteria,
         "k_values": k_values,
+        "map_k_values": map_k_values,
+        "map_self_in_denominator": exclude_self and map_self_in_denominator,
         "metrics": scores,
         "run": {
             "timestamp": datetime.now().isoformat(timespec="seconds"),

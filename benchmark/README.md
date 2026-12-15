@@ -59,21 +59,33 @@ metric을 고쳐 다시 돌릴 때는 인코딩을 건너뜁니다.
 
 ## 지표
 
-**LookBench — 4개**
+**LookBench — 6개**
 
 | 지표 | 정답 조건 |
 |---|---|
-| `coarse_recall@1`, `@10` | category 일치 |
-| `fine_recall@1`, `@10` | category + 속성 전부 일치 |
+| `coarse_recall@1`, `@10`, `coarse_map@10` | category 일치 |
+| `fine_recall@1`, `@10`, `fine_map@10` | category + 속성 전부 일치 |
 
-**SOP — 2개**
+**SOP — 3개**
 
 | 지표 | 정답 조건 |
 |---|---|
-| `exact_recall@1`, `@10` | `item_id` 일치 (같은 상품) |
+| `exact_recall@1`, `@10`, `exact_map@10` | `item_id` 일치 (같은 상품) |
 
 Recall@K는 검색 벤치마크 관례대로 **top-K 안에 정답이 하나라도 있으면 1**(hit rate)이며
 쿼리 전체 평균입니다. LookBench 논문과 SOP 표준이 모두 이 정의를 씁니다.
+
+mAP@K는 LookBench 공식 구현([metrics/map.py](https://github.com/SerendipityOneInc/look-bench/blob/main/metrics/map.py))과
+같은 정의입니다. 쿼리별 `AP@K = Σ(정답 위치 i의 P@i) / min(갤러리 전체 정답 수, K)`를
+쿼리 평균합니다. 분모에 갤러리 전체 정답 수가 들어가므로 top-K만이 아니라 갤러리 전체를
+한 번 판정합니다(`RelevanceIndex.count_relevant`). `config.json`의 `map_k_values`로 켭니다.
+
+> **SOP mAP 분모 주의.** SOP는 leave-one-out이라 랭킹에서 자기 자신을 빼는데,
+> LookBench 공식 코드를 SOP에 그대로 적용하면 분모의 "갤러리 정답 수"에는 자기 자신이
+> **포함**됩니다(상품당 평균 5.35장이라 값이 약 0.8배로 작아짐). 팀 비교 시트의 기존 값
+> (DreamSim 0.3404)이 이 방식이므로 호환을 위해 `map_self_in_denominator: true`가 기본입니다.
+> 엄밀한 leave-one-out(자기 자신 제외, DreamSim 0.4222)을 원하면 `false`로 바꾸고
+> 전원이 다시 돌려야 합니다. 어느 쪽을 썼는지 결과 JSON에 기록됩니다.
 
 SOP에 `fine`을 쓰지 않는 이유는 속성 라벨이 없어 `coarse`와 같은 값이 되기 때문입니다.
 그 값은 카테고리 12종 기준이라 어떤 모델이든 0.94~0.97이 나와 판별력이 없습니다.

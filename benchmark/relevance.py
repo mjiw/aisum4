@@ -85,3 +85,15 @@ class RelevanceIndex:
     def judge(self, query_meta: dict) -> dict:
         """갤러리 전체 판정. 길이 N 배열. (작은 데이터셋 확인과 테스트용)"""
         return self._judge_rows(query_meta, slice(None))
+
+    def count_relevant(self, query_meta: dict, exclude_self: bool = False) -> dict:
+        """기준별 갤러리 전체 정답 수. mAP@K의 분모 min(정답 수, K)에 쓴다.
+
+        exclude_self: SOP처럼 쿼리가 곧 갤러리인 leave-one-out이면 자기 자신을 뺀다.
+        자기 자신은 어떤 기준으로도 항상 정답이므로 기준마다 1을 뺀다.
+
+        쿼리마다 갤러리 전체를 훑지만 numpy 정수 비교라 SOP(6만 x 6만)도 수 초면 끝난다.
+        """
+        judged = self.judge(query_meta)
+        offset = 1 if exclude_self else 0
+        return {crit: max(int(judged[crit].sum()) - offset, 0) for crit in CRITERIA}

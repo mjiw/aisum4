@@ -13,6 +13,10 @@ _REGISTRY = {
     "dinov2_vitb14": ("dinov3", "DinoV3"),
     # 현재 파이프라인이 쓰는 모델. 기존 구현을 재사용한다.
     "dreamsim": ("dreamsim", "DreamSim"),
+    # ID-Sim (CVPR'26): DINOv2 ViT-B/14 + LoRA + MLP 헤드. 같은 가중치를 해상도만 바꿔 잰다
+    # (448 = 공식 기본, 224 = 속도 비교용).
+    "id_sim_dinov2_vitb14_224": ("id_sim", "IDSim"),
+    "id_sim_dinov2_vitb14_448": ("id_sim", "IDSim"),
     # "siglip2": ("siglip2", "SigLip2"),
     # "clip_vitl14": ("clip", "Clip"),
 }

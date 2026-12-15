@@ -21,6 +21,9 @@
         1,
         10
       ],
+      "map_k_values": [
+        10
+      ],
       "topk": 10,
       "fine_mode": "exact",
       "exclude_self": false,
@@ -41,6 +44,10 @@
         1,
         10
       ],
+      "map_k_values": [
+        10
+      ],
+      "map_self_in_denominator": true,
       "topk": 10,
       "fine_mode": "exact",
       "exclude_self": true,
@@ -75,6 +82,24 @@
       "embed_dim": 1792,
       "batch_size": 16,
       "cache_dir": "./model_cache/dreamsim"
+    },
+    "id_sim_dinov2_vitb14_224": {
+      "id_sim_type": "dinov2_vitb14_cls_patch",
+      "embed_dim": 768,
+      "pooling": "cls+mlp",
+      "batch_size": 16,
+      "cache_dir": "./model_cache/id_sim",
+      "revision": "bcd3f388bec7db42e75b165e235196833111c4ae",
+      "image_size": 224
+    },
+    "id_sim_dinov2_vitb14_448": {
+      "id_sim_type": "dinov2_vitb14_cls_patch",
+      "embed_dim": 768,
+      "pooling": "cls+mlp",
+      "batch_size": 16,
+      "cache_dir": "./model_cache/id_sim",
+      "revision": "bcd3f388bec7db42e75b165e235196833111c4ae",
+      "image_size": 448
     }
   }
 }

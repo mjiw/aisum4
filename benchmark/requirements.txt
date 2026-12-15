@@ -2,3 +2,7 @@
 transformers>=4.56
 datasets>=3.6
 huggingface_hub
+# ID-Sim (id_sim_dinov2_vitb14_224 / _448). 패키지가 torch<2.12를 요구해 --no-deps로 따로 설치한다:
+#   pip install --no-deps "git+https://github.com/JuliaChae/id_sim.git@1985c3ed1baeba92aad979b6bb7da2c8105ea68b"
+geomloss
+peft>=0.16
